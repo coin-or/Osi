@@ -138,6 +138,16 @@ const CoinPackedMatrix *BuildExmip1Mtx()
   return (mtx);
 }
 
+/*
+  Record that a test was skipped because it reads files from the sample data
+  (Data/Sample), which isn't there.
+*/
+void skippedNoSampleData(const std::string &solverName, const char *testName)
+{
+  OSIUNITTEST_ADD_OUTCOME(solverName, testName, "skipped test: no sample data",
+    OsiUnitTest::TestOutcome::NOTE, true);
+}
+
 //#############################################################################
 // Short tests contributed by Vivian DeSmedt. Thanks!
 //#############################################################################
@@ -3906,21 +3916,41 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   std::string fn = mpsDir + "exmip1";
   OsiSolverInterface *exmip1Si = emptySi->clone();
   assert(exmip1Si != NULL);
-  OSIUNITTEST_ASSERT_ERROR(exmip1Si->readMps(fn.c_str(), "mps") == 0, return, *exmip1Si, "read MPS file");
+  const int exmip1Source = loadExmip1(*exmip1Si, mpsDir);
+  OSIUNITTEST_ASSERT_ERROR(exmip1Source >= 0, return, *exmip1Si, "read MPS file");
+  /*
+  Without the sample data (Data/Sample), the built-in copy of exmip1 serves
+  the tests that need only it, and the tests that read other files, or read
+  exmip1.mps themselves, are skipped with a NOTE. With the data, check that
+  the built-in copy is the same problem as the file (not for Vol, which
+  doesn't keep the integer variables of an MPS file).
+*/
+  const bool haveSampleData = (exmip1Source == 0);
+  if (haveSampleData && !volSolverInterface) {
+    OsiSolverInterface *builtinSi = emptySi->clone();
+    loadBuiltinExmip1(*builtinSi);
+    OSIUNITTEST_ASSERT_ERROR(compareProblems(exmip1Si, builtinSi), {}, *exmip1Si, "built-in exmip1 matches exmip1.mps");
+    delete builtinSi;
+  }
   /*
   Test that the solver correctly handles row and column names.
 */
-  testNames(emptySi, fn);
+  if (haveSampleData)
+    testNames(emptySi, fn);
+  else
+    skippedNoSampleData(solverName, "testNames");
   /*
   Test constants in objective function, dual and primal objective limit
   functions, objective sense (max/min).
   Do not perform test if Vol solver, because it requires problems of a
   special form and can not solve netlib e226.
 */
-  if (!volSolverInterface) {
-    testObjFunctions(emptySi, mpsDir);
-  } else {
+  if (volSolverInterface) {
     OSIUNITTEST_ADD_OUTCOME(solverName, "testObjFunctions", "skipped test for OsiVol", OsiUnitTest::TestOutcome::NOTE, true);
+  } else if (!haveSampleData) {
+    skippedNoSampleData(solverName, "testObjFunctions");
+  } else {
+    testObjFunctions(emptySi, mpsDir);
   }
 
   // Test that problem was loaded correctly
@@ -4300,8 +4330,7 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
     OSIUNITTEST_ADD_OUTCOME(solverName, "testing column type methods", "skipped test for OsiVol", TestOutcome::NOTE, true);
   } else {
     OsiSolverInterface &fim = *(emptySi->clone());
-    std::string fn = mpsDir + "exmip1";
-    fim.readMps(fn.c_str(), "mps");
+    loadExmip1(fim, mpsDir);
 
     // exmip1.mps has 2 integer variables with index 2 & 3
     OSIUNITTEST_ASSERT_ERROR(fim.getNumIntegers() == 2, {}, solverName, "column type methods: number of integers");
@@ -4385,12 +4414,20 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   /*
   Test write methods.
 */
-  testWriteMps(emptySi, fn);
-  testWriteLp(emptySi, fn);
+  if (haveSampleData) {
+    testWriteMps(emptySi, fn);
+    testWriteLp(emptySi, fn);
+  } else {
+    skippedNoSampleData(solverName, "testWriteMps");
+    skippedNoSampleData(solverName, "testWriteLp");
+  }
   /*
   Test the simplex portion of the OSI interface.
 */
-  testSimplexAPI(emptySi, mpsDir);
+  if (haveSampleData)
+    testSimplexAPI(emptySi, mpsDir);
+  else
+    skippedNoSampleData(solverName, "testSimplexAPI");
 
   // Add a Laci suggested test case
   // Load in a problem as column ordered matrix,
@@ -4583,7 +4620,9 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   Test OsiPresolve. This is a `bolt on' presolve, distinct from any presolve
   that might be innate to the solver.
 */
-  if (!volSolverInterface && !symSolverInterface) {
+  if (!volSolverInterface && !symSolverInterface && !haveSampleData) {
+    skippedNoSampleData(solverName, "testOsiPresolve");
+  } else if (!volSolverInterface && !symSolverInterface) {
     testOsiPresolve(emptySi, mpsDir);
   } else {
     OSIUNITTEST_ADD_OUTCOME(solverName, "testOsiPresolved", "skipped test", OsiUnitTest::TestOutcome::NOTE, true);
@@ -4636,7 +4675,10 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   Test duals and reduced costs, then dual rays. Vol doesn't react well to
   either test.
 */
-  if (!volSolverInterface && !symSolverInterface) {
+  if (!volSolverInterface && !symSolverInterface && !haveSampleData) {
+    skippedNoSampleData(solverName, "testReducedCosts");
+    skippedNoSampleData(solverName, "testDualRays");
+  } else if (!volSolverInterface && !symSolverInterface) {
     testReducedCosts(emptySi, mpsDir);
     testDualRays(emptySi, mpsDir);
   } else {

@@ -251,8 +251,7 @@ void OsiRowCutUnitTest(const OsiSolverInterface *baseSiP,
   // Test consistent
   OsiSolverInterface *imP = baseSiP->clone();
   assert(imP != NULL);
-  std::string fn = mpsDir + "exmip1";
-  OSIUNITTEST_ASSERT_ERROR(imP->readMps(fn.c_str(), "mps") == 0, {}, "osirowcut", "read MPS");
+  OSIUNITTEST_ASSERT_ERROR(OsiUnitTest::loadExmip1(*imP, mpsDir) >= 0, {}, "osirowcut", "read MPS");
 
   OsiRowCut c;
   const int ne = 3;
@@ -293,8 +292,7 @@ void OsiRowCutUnitTest(const OsiSolverInterface *baseSiP,
   // Test consistent(IntegerModel) method.
   OsiSolverInterface *imP = baseSiP->clone();
   assert(imP != NULL);
-  std::string fn = mpsDir + "exmip1";
-  OSIUNITTEST_ASSERT_ERROR(imP->readMps(fn.c_str(), "mps") == 0, {}, "osirowcut", "read MPS");
+  OSIUNITTEST_ASSERT_ERROR(OsiUnitTest::loadExmip1(*imP, mpsDir) >= 0, {}, "osirowcut", "read MPS");
 
   OsiRowCut cut;
   const int ne = 3;
@@ -317,8 +315,7 @@ void OsiRowCutUnitTest(const OsiSolverInterface *baseSiP,
   //Test infeasible(im) method
   OsiSolverInterface *imP = baseSiP->clone();
   assert(imP != NULL);
-  std::string fn = mpsDir + "exmip1";
-  OSIUNITTEST_ASSERT_ERROR(imP->readMps(fn.c_str(), "mps") == 0, {}, "osirowcut", "read MPS");
+  OSIUNITTEST_ASSERT_ERROR(OsiUnitTest::loadExmip1(*imP, mpsDir) >= 0, {}, "osirowcut", "read MPS");
 
   OsiRowCut cut;
   const int ne = 3;

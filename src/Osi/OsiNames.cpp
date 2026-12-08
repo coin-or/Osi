@@ -766,18 +766,41 @@ void OsiSolverInterface::setRowColNames(const CoinMpsIO &mps)
   reallocRowColNames(rowNames_, m, colNames_, n);
   /*
   If name discipline is auto, we're done already. Otherwise, load 'em
-  up. If I understand MPS correctly, names are required.
+  up. An MPS file always has names, but a CoinMpsIO object filled by
+  readGMPL() without keepNames has none (rowName() and columnName() return
+  NULL), and readGMPL() sets no objective name. Treat a missing name as an
+  empty one, as setRowColNames(CoinModel &) does.
 */
   if (nameDiscipline != 0) {
+    int maxRowNdx = -1, maxColNdx = -1;
     rowNames_.resize(m);
     for (int i = 0; i < m; i++) {
-      rowNames_[i] = mps.rowName(i);
+      const char *name = mps.rowName(i);
+      std::string nme = name ? name : "";
+      if (nme.length() == 0 && nameDiscipline == 2) {
+        nme = dfltRowColName('r', i);
+      }
+      if (nme.length() > 0) {
+        maxRowNdx = i;
+      }
+      rowNames_[i] = nme;
     }
-    objName_ = mps.getObjectiveName();
+    rowNames_.resize(maxRowNdx + 1);
+    const char *objName = mps.getObjectiveName();
+    objName_ = objName ? objName : "";
     colNames_.resize(n);
     for (int j = 0; j < n; j++) {
-      colNames_[j] = mps.columnName(j);
+      const char *name = mps.columnName(j);
+      std::string nme = name ? name : "";
+      if (nme.length() == 0 && nameDiscipline == 2) {
+        nme = dfltRowColName('c', j);
+      }
+      if (nme.length() > 0) {
+        maxColNdx = j;
+      }
+      colNames_[j] = nme;
     }
+    colNames_.resize(maxColNdx + 1);
   }
 
   return;

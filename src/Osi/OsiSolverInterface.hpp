@@ -26,6 +26,10 @@
 #include "OsiSolverParameters.hpp"
 #include "CoinColumnType.hpp"
 
+#ifdef COINUTILS_HAS_GLPK
+#include "glpk.h"
+#endif
+
 class CoinSnapshot;
 class CoinLpIO;
 class CoinMpsIO;
@@ -1582,12 +1586,36 @@ public:
 
   /*! \brief Read a problem in GMPL format from the given filenames.
 
+      The default implementation uses CoinMpsIO::readGMPL(), through the
+      overload below with \p keepNames false. This capability is available
+      only if the third-party package Glpk is installed.
 
-      The default implementation uses CoinMpsIO::readGMPL(). This capability
-      is available only if the third-party package Glpk is installed.
+      Returns the number of errors (0 if the read succeeded).
     */
 #ifdef COINUTILS_HAS_GLPK
   virtual int readGMPL(const char *filename, const char *dataname = NULL);
+
+  /*! \brief Read a problem in GMPL format, optionally keeping names and
+	     the GLPK objects for postprocessing.
+
+      Uses CoinMpsIO::readGMPL() whatever the solver interface.
+
+      If \p keepNames is true, the row and column names of the GMPL model
+      are kept; otherwise default names are generated. Either way, the
+      names are stored according to the OsiNameDiscipline parameter.
+
+      If \p coin_glp_tran and \p coin_glp_prob are not NULL, the GLPK
+      translator workspace and problem are returned in them instead of
+      being freed, so that the caller can run the model's postprocessing
+      (the statements after \c solve) with glp_mpl_postsolve() once the
+      problem is solved. They are returned only if the read succeeds, and
+      the caller must then free them with glp_mpl_free_wksp() and
+      glp_delete_prob().
+
+      Returns the number of errors (0 if the read succeeded).
+    */
+  int readGMPL(const char *filename, const char *dataname, bool keepNames,
+    glp_tran **coin_glp_tran = NULL, glp_prob **coin_glp_prob = NULL);
 #endif
 
 

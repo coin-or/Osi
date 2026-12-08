@@ -2565,6 +2565,82 @@ void testWriteLp(const OsiSolverInterface *emptySi, std::string fn)
   delete si3;
 }
 
+#ifdef COINUTILS_HAS_GLPK
+/*
+  Test readGMPL: names are kept on request, and the GLPK translator workspace
+  and problem are handed back for postprocessing. The model is written to a
+  file here, so the test doesn't need any sample data.
+*/
+void testReadGMPL(const OsiSolverInterface *emptySi)
+{
+  testingMessage("Testing readGMPL.\n");
+
+  const char *modelName = "testReadGMPL.mod";
+  {
+    FILE *fp = fopen(modelName, "w");
+    OSIUNITTEST_ASSERT_ERROR(fp != NULL, return, "osi", "testReadGMPL: write model file");
+    fprintf(fp,
+      "var x >= 0, <= 4;\n"
+      "var y integer, >= 0, <= 3;\n"
+      "maximize profit: 3*x + 2*y;\n"
+      "s.t. capacity: x + y <= 5;\n"
+      "solve;\n"
+      "printf \"x = %%g\\n\", x;\n"
+      "end;\n");
+    fclose(fp);
+  }
+  // CoinMpsIO keeps GLPK's objective row as a free row, so there are two rows.
+  const char *rowNames[] = { "profit", "capacity" };
+  const char *colNames[] = { "x", "y" };
+
+  for (int run = 0; run < 4; run++) {
+    // name discipline 1 (lazy) and 2 (full), each without and with keepNames
+    const int keepNames = run % 2;
+    OsiSolverInterface *si = emptySi->clone();
+    // An interface that doesn't take a name discipline (Vol) keeps no names.
+    const bool storesNames = si->setIntParam(OsiNameDiscipline, 1 + run / 2);
+    glp_tran *tran = NULL;
+    glp_prob *prob = NULL;
+    int numberErrors = si->readGMPL(modelName, NULL, keepNames != 0, &tran, &prob);
+    OSIUNITTEST_ASSERT_ERROR(numberErrors == 0, delete si; continue, *si, "testReadGMPL: read model");
+    OSIUNITTEST_ASSERT_ERROR(si->getNumRows() == 2, {}, *si, "testReadGMPL: number of rows");
+    OSIUNITTEST_ASSERT_ERROR(si->getNumCols() == 2, {}, *si, "testReadGMPL: number of columns");
+    OSIUNITTEST_ASSERT_ERROR(si->getNumIntegers() == 1, {}, *si, "testReadGMPL: number of integers");
+    OSIUNITTEST_ASSERT_ERROR(tran != NULL, {}, *si, "testReadGMPL: translator returned");
+    OSIUNITTEST_ASSERT_ERROR(prob != NULL, {}, *si, "testReadGMPL: problem returned");
+    if (storesNames && si->getNumRows() == 2 && si->getNumCols() == 2) {
+      bool namesKept = true;
+      for (int i = 0; i < 2; i++)
+        namesKept = namesKept && (si->getRowName(i) == rowNames[i]);
+      for (int j = 0; j < 2; j++)
+        namesKept = namesKept && (si->getColName(j) == colNames[j]);
+      if (keepNames) {
+        OSIUNITTEST_ASSERT_ERROR(namesKept, {}, *si, "testReadGMPL: names kept");
+      } else {
+        OSIUNITTEST_ASSERT_ERROR(!namesKept, {}, *si, "testReadGMPL: default names");
+      }
+    }
+    if (prob) {
+      OSIUNITTEST_ASSERT_ERROR(glp_get_num_rows(prob) == 2 && glp_get_num_cols(prob) == 2,
+        {}, *si, "testReadGMPL: returned problem matches");
+    }
+    if (tran)
+      glp_mpl_free_wksp(tran);
+    if (prob)
+      glp_delete_prob(prob);
+    delete si;
+  }
+  // The default arguments still work and return nothing to free.
+  {
+    OsiSolverInterface *si = emptySi->clone();
+    OSIUNITTEST_ASSERT_ERROR(si->readGMPL(modelName) == 0, {}, *si, "testReadGMPL: read with default arguments");
+    OSIUNITTEST_ASSERT_ERROR(si->getNumCols() == 2, {}, *si, "testReadGMPL: read with default arguments");
+    delete si;
+  }
+  remove(modelName);
+}
+#endif
+
 /*
   Test load and assign problem. The first batch of tests loads up eight
   solvers, using each variant of loadProblem and assignProblem, runs
@@ -3900,6 +3976,9 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   Test values returned by an empty solver interface.
 */
   testEmptySi(emptySi);
+#ifdef COINUTILS_HAS_GLPK
+  testReadGMPL(emptySi);
+#endif
   /*
   See if we can read an MPS file. We're dead in the water if we can't do this.
 */

@@ -26,6 +26,7 @@
 #include "CoinFloatEqual.hpp"
 #include "CoinHelperFunctions.hpp"
 #include "CoinPackedMatrix.hpp"
+#include "CoinFileIO.hpp"
 /*
   #include "CoinPackedVector.hpp"
   #include "CoinWarmStartBasis.hpp"
@@ -99,6 +100,78 @@ void testingMessage(const char *const msg)
 {
   std::cout.flush();
   std::cerr << msg;
+}
+
+bool haveSampleFile(const std::string &mpsDir, const std::string &name)
+{
+  std::string fileName = mpsDir + name;
+  return fileCoinReadable(fileName);
+}
+
+void loadBuiltinExmip1(OsiSolverInterface &si)
+{
+  /*
+    exmip1.mps, as described in its comments:
+
+      Minimize Z = x1 + 2x5 - x8
+
+      2.5 <=   3x1 +  x2         -  2x4 - x5               -    x8
+                     2x2 + 1.1x3                                   <=  2.1
+                              x3              +  x6                 =  4.0
+      1.8 <=                      2.8x4             -1.2x7         <=  5.0
+      3.0 <= 5.6x1                      + x5               + 1.9x8 <= 15.0
+
+      2.5 <= x1, 0 <= x2 <= 4.1, 0.5 <= x5 <= 4.0, 0 <= x8 <= 4.3, the
+      others >= 0; x3 and x4 are integer, and get an upper bound of 1 as
+      integer variables without bounds in an MPS file do.
+
+    The rows are passed as sense, right-hand side and range, as readMps()
+    passes them.
+  */
+  const double inf = si.getInfinity();
+  const int rowIndices[] = { 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4 };
+  const int colIndices[] = { 0, 1, 3, 4, 7, 1, 2, 2, 5, 3, 6, 0, 4, 7 };
+  const double elements[] = { 3.0, 1.0, -2.0, -1.0, -1.0, 2.0, 1.1,
+    1.0, 1.0, 2.8, -1.2, 5.6, 1.0, 1.9 };
+  const CoinPackedMatrix matrix(true, rowIndices, colIndices, elements, 14);
+  const double colLower[] = { 2.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0 };
+  const double colUpper[] = { inf, 4.1, 1.0, 1.0, 4.0, inf, inf, 4.3 };
+  const double objective[] = { 1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, -1.0 };
+  const char rowSense[] = { 'G', 'L', 'E', 'R', 'R' };
+  const double rowRhs[] = { 2.5, 2.1, 4.0, 5.0, 15.0 };
+  const double rowRange[] = { 0.0, 0.0, 0.0, 3.2, 12.0 };
+  const int integers[] = { 2, 3 };
+
+  si.loadProblem(matrix, colLower, colUpper, objective, rowSense, rowRhs, rowRange);
+  si.setDblParam(OsiObjOffset, 0.0);
+  si.setStrParam(OsiProbName, "EXAMPLE");
+  si.setInteger(integers, 2);
+  int discipline = 0;
+  si.getIntParam(OsiNameDiscipline, discipline);
+  if (discipline != 0) {
+    char name[8];
+    for (int i = 0; i < 5; i++) {
+      sprintf(name, "ROW%02d", i + 1);
+      si.setRowName(i, name);
+    }
+    for (int j = 0; j < 8; j++) {
+      sprintf(name, "COL%02d", j + 1);
+      si.setColName(j, name);
+    }
+    si.setObjName("OBJ");
+  }
+}
+
+int loadExmip1(OsiSolverInterface &si, const std::string &mpsDir)
+{
+  if (haveSampleFile(mpsDir, "exmip1.mps")) {
+    std::string fn = mpsDir + "exmip1";
+    return (si.readMps(fn.c_str(), "mps") == 0) ? 0 : -1;
+  }
+  std::string note = "exmip1.mps not found in \"" + mpsDir + "\"; using the built-in copy";
+  OSIUNITTEST_ADD_OUTCOME(si, "sample data", note.c_str(), TestOutcome::NOTE, true);
+  loadBuiltinExmip1(si);
+  return 1;
 }
 //#############################################################################
 // Vector comparison utility.

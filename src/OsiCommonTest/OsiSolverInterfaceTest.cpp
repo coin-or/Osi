@@ -3424,6 +3424,136 @@ void testAddToEmptySystem(const OsiSolverInterface *emptySi,
 }
 
 /*
+  Test deleteCols and deleteRows. exmip1 is built here, so no sample data is
+  needed. Two columns and then two rows are deleted, and the bounds,
+  objective, integrality and coefficients left must be those of the rows and
+  columns kept. Except for Vol, the problem is solved before the deletions and
+  resolved after them, and the result must match a fresh solve of the
+  reduced problem.
+*/
+void testDeleteRowsCols(const OsiSolverInterface *emptySi, bool volSolverInterface)
+{
+  testingMessage("Testing deleteCols and deleteRows.\n");
+
+  CoinRelFltEq eq(1.0e-7);
+  const double inf = emptySi->getInfinity();
+  const int m = 5;
+  const int n = 8;
+  const double obj[n] = { 1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, -1.0 };
+  const double collb[n] = { 2.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0 };
+  const double colub[n] = { inf, 4.1, 1.0, 1.0, 4.0, inf, inf, 4.3 };
+  const double rowlb[m] = { 2.5, -inf, 4.0, 1.8, 3.0 };
+  const double rowub[m] = { inf, 2.1, 4.0, 5.0, 15.0 };
+  const int integers[2] = { 2, 3 };
+  const CoinPackedMatrix *exmip1Mtx = BuildExmip1Mtx();
+  double dense[m][n];
+  for (int i = 0; i < m; i++)
+    for (int j = 0; j < n; j++)
+      dense[i][j] = exmip1Mtx->getCoefficient(i, j);
+
+  // Delete columns 1 and 6, then rows 1 and 3.
+  const int delCols[2] = { 1, 6 };
+  const int delRows[2] = { 1, 3 };
+  const int keptCols[n - 2] = { 0, 2, 3, 4, 5, 7 };
+  const int keptRows[m - 2] = { 0, 2, 4 };
+  const int nk = n - 2;
+  const int mk = m - 2;
+
+  OsiSolverInterface *si = emptySi->clone();
+  si->loadProblem(*exmip1Mtx, collb, colub, obj, rowlb, rowub);
+  si->setInteger(integers, 2);
+  if (!volSolverInterface) {
+    si->initialSolve();
+    OSIUNITTEST_ASSERT_ERROR(si->isProvenOptimal(), {}, *si, "deleteCols/deleteRows: solve before deleting");
+  }
+
+  si->deleteCols(2, delCols);
+  OSIUNITTEST_ASSERT_ERROR(si->getNumCols() == nk, {}, *si, "deleteCols: number of columns");
+  OSIUNITTEST_ASSERT_ERROR(si->getNumRows() == m, {}, *si, "deleteCols: number of rows");
+  OSIUNITTEST_ASSERT_ERROR(si->getNumElements() == 11, {}, *si, "deleteCols: number of coefficients");
+  if (si->getNumCols() == nk && si->getNumRows() == m) {
+    bool ok = true;
+    for (int j = 0; j < nk; j++) {
+      int k = keptCols[j];
+      ok = ok && eq(si->getObjCoefficients()[j], obj[k]);
+      ok = ok && eq(si->getColLower()[j], collb[k]) && eq(si->getColUpper()[j], colub[k]);
+      ok = ok && (si->isInteger(j) == (k == 2 || k == 3));
+    }
+    OSIUNITTEST_ASSERT_ERROR(ok, {}, *si, "deleteCols: columns kept");
+    ok = true;
+    const CoinPackedMatrix *byCol = si->getMatrixByCol();
+    const CoinPackedMatrix *byRow = si->getMatrixByRow();
+    for (int i = 0; i < m; i++)
+      for (int j = 0; j < nk; j++)
+        ok = ok && eq(byCol->getCoefficient(i, j), dense[i][keptCols[j]])
+          && eq(byRow->getCoefficient(i, j), dense[i][keptCols[j]]);
+    OSIUNITTEST_ASSERT_ERROR(ok, {}, *si, "deleteCols: coefficients kept");
+  }
+
+  si->deleteRows(2, delRows);
+  OSIUNITTEST_ASSERT_ERROR(si->getNumRows() == mk, {}, *si, "deleteRows: number of rows");
+  OSIUNITTEST_ASSERT_ERROR(si->getNumCols() == nk, {}, *si, "deleteRows: number of columns");
+  OSIUNITTEST_ASSERT_ERROR(si->getNumElements() == 9, {}, *si, "deleteRows: number of coefficients");
+  if (si->getNumRows() == mk && si->getNumCols() == nk) {
+    bool ok = true;
+    for (int i = 0; i < mk; i++) {
+      int r = keptRows[i];
+      ok = ok && eq(si->getRowLower()[i], rowlb[r]) && eq(si->getRowUpper()[i], rowub[r]);
+    }
+    OSIUNITTEST_ASSERT_ERROR(ok, {}, *si, "deleteRows: rows kept");
+    ok = true;
+    const CoinPackedMatrix *byCol = si->getMatrixByCol();
+    const CoinPackedMatrix *byRow = si->getMatrixByRow();
+    for (int i = 0; i < mk; i++)
+      for (int j = 0; j < nk; j++)
+        ok = ok && eq(byCol->getCoefficient(i, j), dense[keptRows[i]][keptCols[j]])
+          && eq(byRow->getCoefficient(i, j), dense[keptRows[i]][keptCols[j]]);
+    OSIUNITTEST_ASSERT_ERROR(ok, {}, *si, "deleteRows: coefficients kept");
+  }
+
+  if (!volSolverInterface && si->getNumRows() == mk && si->getNumCols() == nk) {
+    // Resolve, and compare with the reduced problem solved from scratch.
+    si->resolve();
+    OSIUNITTEST_ASSERT_ERROR(si->isProvenOptimal(), {}, *si, "deleteCols/deleteRows: resolve after deleting");
+
+    double lb[n - 2], ub[n - 2], c[n - 2], rlb[m - 2], rub[m - 2];
+    for (int j = 0; j < nk; j++) {
+      lb[j] = collb[keptCols[j]];
+      ub[j] = colub[keptCols[j]];
+      c[j] = obj[keptCols[j]];
+    }
+    for (int i = 0; i < mk; i++) {
+      rlb[i] = rowlb[keptRows[i]];
+      rub[i] = rowub[keptRows[i]];
+    }
+    CoinPackedMatrix reduced(*exmip1Mtx);
+    reduced.deleteCols(2, delCols);
+    reduced.deleteRows(2, delRows);
+    OsiSolverInterface *fresh = emptySi->clone();
+    fresh->loadProblem(reduced, lb, ub, c, rlb, rub);
+    fresh->initialSolve();
+    OSIUNITTEST_ASSERT_ERROR(fresh->isProvenOptimal(), {}, *fresh, "deleteCols/deleteRows: solve reduced problem");
+    if (si->isProvenOptimal() && fresh->isProvenOptimal()) {
+      OSIUNITTEST_ASSERT_ERROR(eq(si->getObjValue(), fresh->getObjValue()), {}, *si, "deleteCols/deleteRows: same optimum as the reduced problem");
+      // Row activities must belong to the solution of the smaller problem.
+      const double *x = si->getColSolution();
+      const double *act = si->getRowActivity();
+      bool ok = true;
+      for (int i = 0; i < mk; i++) {
+        double sum = 0.0;
+        for (int j = 0; j < nk; j++)
+          sum += dense[keptRows[i]][keptCols[j]] * x[j];
+        ok = ok && eq(sum, act[i]);
+      }
+      OSIUNITTEST_ASSERT_ERROR(ok, {}, *si, "deleteCols/deleteRows: row activities after resolve");
+    }
+    delete fresh;
+  }
+  delete si;
+  delete exmip1Mtx;
+}
+
+/*
   OsiPresolve has the property that it will report the correct (untransformed)
   objective for the presolved problem.
 
@@ -4382,6 +4512,7 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
 */
   testLoadAndAssignProblem(emptySi, exmip1Si);
   testAddToEmptySystem(emptySi, volSolverInterface);
+  testDeleteRowsCols(emptySi, volSolverInterface);
   /*
   Test write methods.
 */

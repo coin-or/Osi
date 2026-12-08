@@ -1200,6 +1200,49 @@ void changeObjAndResolve(const OsiSolverInterface *emptySi)
 }
 
 /*
+  Test copyParameters: the values must reach the target as its get methods
+  report them, which for most interfaces means in the solver, not just in the
+  parameter arrays of OsiSolverInterface.
+*/
+void testCopyParameters(const OsiSolverInterface *emptySi)
+{
+  testingMessage("Testing copyParameters.\n");
+
+  OsiSolverInterface *si1 = emptySi->clone();
+  OsiSolverInterface *si2 = emptySi->clone();
+  bool setIterations = si1->setIntParam(OsiMaxNumIteration, 1234);
+  bool setTolerance = si1->setDblParam(OsiPrimalTolerance, 2.5e-7);
+  bool setName = si1->setStrParam(OsiProbName, "copyParameters");
+  bool setHint = si1->setHintParam(OsiDoDualInResolve, false, OsiHintTry);
+
+  si2->copyParameters(*si1);
+
+  int intValue = 0;
+  double dblValue = 0.0;
+  std::string strValue;
+  bool yesNo = true;
+  OsiHintStrength strength = OsiHintIgnore;
+  if (setIterations) {
+    OSIUNITTEST_ASSERT_ERROR(si2->getIntParam(OsiMaxNumIteration, intValue) && intValue == 1234,
+      {}, *si2, "copyParameters: integer parameter");
+  }
+  if (setTolerance) {
+    OSIUNITTEST_ASSERT_ERROR(si2->getDblParam(OsiPrimalTolerance, dblValue) && dblValue == 2.5e-7,
+      {}, *si2, "copyParameters: double parameter");
+  }
+  if (setName) {
+    OSIUNITTEST_ASSERT_ERROR(si2->getStrParam(OsiProbName, strValue) && strValue == "copyParameters",
+      {}, *si2, "copyParameters: string parameter");
+  }
+  if (setHint) {
+    OSIUNITTEST_ASSERT_ERROR(si2->getHintParam(OsiDoDualInResolve, yesNo, strength) && !yesNo && strength == OsiHintTry,
+      {}, *si2, "copyParameters: hint");
+  }
+  delete si1;
+  delete si2;
+}
+
+/*
   This code is taken from some bug reports of Sebastian Nowozin. It
   demonstrates some issues he had with OsiClp.
 
@@ -4578,6 +4621,7 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   objective. Safe for Vol, as the result is checked by testing an interval on
   the primal solution.
 */
+  testCopyParameters(emptySi);
   changeObjAndResolve(emptySi);
   /*
   Test OsiPresolve. This is a `bolt on' presolve, distinct from any presolve

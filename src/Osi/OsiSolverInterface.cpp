@@ -1325,8 +1325,8 @@ int OsiSolverInterface::readMps(const char *filename, const char *extension,
 }
 
 int OsiSolverInterface::writeMpsNative(const char *filename,
-  const char **rowNames,
-  const char **columnNames,
+  const char *const *rowNames,
+  const char *const *columnNames,
   int formatType,
   int numberAcross,
   double objSense,

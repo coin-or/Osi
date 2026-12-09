@@ -405,6 +405,12 @@ public:
   }
   /*! \brief Copy all parameters in this section from one solver to another
 
+      Parameters whose values differ (as the get methods report them) are
+      set with the set methods, so that a derived class passes them on to its
+      solver, and then the parameter arrays are copied. OsiSolverName is
+      read-only, and OsiObjOffset belongs to the model, so neither is set
+      this way.
+
       Note that the current implementation also copies the appData block,
       message handler, and rowCutDebugger. Arguably these should have
       independent copy methods.

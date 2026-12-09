@@ -186,8 +186,7 @@ void OsiColCutUnitTest(const OsiSolverInterface *baseSiP, const std::string &mps
 
     OsiSolverInterface *imP = baseSiP->clone();
     assert(imP != NULL);
-    std::string fn = mpsDir + "exmip1";
-    imP->readMps(fn.c_str(), "mps");
+    OsiUnitTest::loadExmip1(*imP, mpsDir);
     OSIUNITTEST_ASSERT_ERROR(!r.consistent(*imP), {}, "osicolcut", "consistent");
     delete imP;
   }
@@ -207,8 +206,7 @@ void OsiColCutUnitTest(const OsiSolverInterface *baseSiP, const std::string &mps
     // Test consistent(IntegerModel) method.
     OsiSolverInterface *imP = baseSiP->clone();
     assert(imP != NULL);
-    std::string fn = mpsDir + "exmip1";
-    imP->readMps(fn.c_str(), "mps");
+    OsiUnitTest::loadExmip1(*imP, mpsDir);
 
     OsiColCut cut;
     const int ne = 1;
@@ -247,8 +245,7 @@ void OsiColCutUnitTest(const OsiSolverInterface *baseSiP, const std::string &mps
     // Test consistent(IntegerModel) method.
     OsiSolverInterface *imP = baseSiP->clone();
     assert(imP != NULL);
-    std::string fn = mpsDir + "exmip1";
-    imP->readMps(fn.c_str(), "mps");
+    OsiUnitTest::loadExmip1(*imP, mpsDir);
 
     OsiColCut cut;
     const int ne = 1;

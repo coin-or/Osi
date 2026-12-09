@@ -119,6 +119,33 @@ void failureMessage(const OsiSolverInterface &si,
 */
 void testingMessage(const char *const msg);
 
+/*! \brief Whether the sample data directory \p mpsDir has the file \p name
+
+  \p name is the full file name, e.g. "p0033.mps". A compressed copy
+  (name.gz or name.bz2) counts if CoinUtils can read it.
+*/
+bool haveSampleFile(const std::string &mpsDir, const std::string &name);
+
+/*! \brief Load exmip1 into \p si
+
+  Reads exmip1.mps from \p mpsDir if it is there. If it isn't (the sample
+  data, Data/Sample, is a separate package that isn't always installed),
+  loads the built-in copy of the same problem and records a NOTE, so that
+  tests which only need a small MIP still run.
+
+  Returns 0 if the file was read, 1 if the built-in copy was loaded, and -1
+  if the file is there but couldn't be read.
+*/
+int loadExmip1(OsiSolverInterface &si, const std::string &mpsDir);
+
+/*! \brief Load the built-in copy of exmip1 into \p si
+
+  The problem is loaded as OsiSolverInterface::readMps() loads exmip1.mps:
+  the same bounds, objective, rows, coefficients, integer variables, names
+  (stored according to the name discipline) and problem name.
+*/
+void loadBuiltinExmip1(OsiSolverInterface &si);
+
 /*! \brief Utility method to check equality
 
   Tests for equality using CoinRelFltEq with tolerance \p tol. Understands the

@@ -26,8 +26,7 @@ void OsiRowCutDebuggerUnitTest(const OsiSolverInterface *baseSiP, const std::str
   {
     // Get non trivial instance
     OsiSolverInterface *imP = baseSiP->clone();
-    std::string fn = mpsDir + "exmip1";
-    imP->readMps(fn.c_str(), "mps");
+    OsiUnitTest::loadExmip1(*imP, mpsDir);
     OSIUNITTEST_ASSERT_ERROR(imP->getNumRows() == 5, {}, "osirowcutdebugger", "read exmip1");
 
     /*

@@ -56,8 +56,7 @@ void OsiGlpkSolverInterfaceUnitTest(const std::string & mpsDir, const std::strin
   {
     CoinRelFltEq eq;
     OsiGlpkSolverInterface m;
-    std::string fn = mpsDir+"exmip1";
-    m.readMps(fn.c_str(),"mps");
+    OsiUnitTest::loadExmip1(m, mpsDir);
     
     {
       OsiGlpkSolverInterface im;    
@@ -142,8 +141,7 @@ void OsiGlpkSolverInterfaceUnitTest(const std::string & mpsDir, const std::strin
       catch (CoinError e) {
       	std::cout<<"Correct throw"<<std::endl;
       }
-      std::string fn = mpsDir+"exmip1";
-      solver.readMps(fn.c_str(),"mps");
+      OsiUnitTest::loadExmip1(solver, mpsDir);
       try {
       	solver.setObjCoeff(0,0.0);
       }
@@ -263,8 +261,7 @@ void OsiGlpkSolverInterfaceUnitTest(const std::string & mpsDir, const std::strin
     // Test adding several cuts
     {
       OsiGlpkSolverInterface fim;
-      std::string fn = mpsDir+"exmip1";
-      fim.readMps(fn.c_str(),"mps");
+      OsiUnitTest::loadExmip1(fim, mpsDir);
       // exmip1.mps has 2 integer variables with index 2 & 3
       fim.initialSolve();
       OsiRowCut cuts[3];
@@ -580,8 +577,11 @@ void OsiGlpkSolverInterfaceUnitTest(const std::string & mpsDir, const std::strin
     
   }
 
-  // Test add/delete columns
-  {    
+  // Test add/delete columns (needs p0033 from the sample data)
+  if (!OsiUnitTest::haveSampleFile(mpsDir, "p0033.mps")) {
+    OSIUNITTEST_ADD_OUTCOME("glpk", "add/delete columns", "skipped test: no sample data",
+      OsiUnitTest::TestOutcome::NOTE, true);
+  } else {
     OsiGlpkSolverInterface m;
     std::string fn = mpsDir+"p0033";
     m.readMps(fn.c_str(),"mps");
@@ -781,10 +781,9 @@ void OsiGlpkSolverInterfaceUnitTest(const std::string & mpsDir, const std::strin
     std::cout << "Boosting verbosity.\n" ;
     osi.setHintParam(OsiDoReducePrint,false,OsiForceDo) ;
 
-    std::string exmpsfile = mpsDir+"exmip1" ;
     std::string probname ;
-    std::cout << "Reading mps file \"" << exmpsfile << "\"\n" ;
-    osi.readMps(exmpsfile.c_str(), "mps") ;
+    std::cout << "Loading exmip1\n" ;
+    OsiUnitTest::loadExmip1(osi, mpsDir) ;
     OSIUNITTEST_ASSERT_ERROR(osi.getStrParam(OsiProbName,probname), {}, "glpk", "get problem name");
     std::cout << "Solving " << probname << " ... \n" ;
     osi.initialSolve() ;

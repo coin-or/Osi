@@ -1242,11 +1242,17 @@ int OsiSolverInterface::readMps(const char *filename,
 #ifdef COINUTILS_HAS_GLPK
 int OsiSolverInterface::readGMPL(const char *filename, const char *dataname)
 {
+  return readGMPL(filename, dataname, false);
+}
+int OsiSolverInterface::readGMPL(const char *filename, const char *dataname,
+  bool keepNames, glp_tran **coin_glp_tran, glp_prob **coin_glp_prob)
+{
   CoinMpsIO m;
   m.setInfinity(getInfinity());
   m.passInMessageHandler(handler_);
 
-  int numberErrors = m.readGMPL(filename, dataname, false);
+  int numberErrors = m.readGMPL(filename, dataname, keepNames,
+    coin_glp_tran, coin_glp_prob);
   handler_->message(COIN_SOLVER_MPS, messages_)
     << m.getProblemName() << numberErrors << CoinMessageEol;
   if (!numberErrors) {
@@ -1262,6 +1268,27 @@ int OsiSolverInterface::readGMPL(const char *filename, const char *dataname)
       m.getObjCoefficients(), m.getRowSense(), m.getRightHandSide(),
       m.getRowRange());
     setRowColNames(m);
+    /*
+      setRowColNames fills only the names kept in this base class.
+      Interfaces that also keep names in the underlying solver (OsiClp,
+      OsiGlpk, OsiGrb) do that in setRowName and setColName, so pass kept
+      names through those as well. They ignore the names under the auto
+      name discipline.
+    */
+    if (keepNames) {
+      int nRows = m.getNumRows();
+      for (int i = 0; i < nRows; i++) {
+        const char *name = m.rowName(i);
+        if (name)
+          setRowName(i, name);
+      }
+      int nCols = m.getNumCols();
+      for (int j = 0; j < nCols; j++) {
+        const char *name = m.columnName(j);
+        if (name)
+          setColName(j, name);
+      }
+    }
     const char *integer = m.integerColumns();
     if (integer) {
       int i, n = 0;

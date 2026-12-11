@@ -403,6 +403,7 @@ OsiTestSolverInterface::readMps(const char *filename, const char *extension)
 	         reader.getColLower(),reader.getColUpper(),
 	         reader.getObjCoefficients(),
 	         reader.getRowLower(),reader.getRowUpper());
+     setDblParam(OsiObjOffset, reader.objectiveOffset());
      int nc = getNumCols();
      assert (continuous_);
      CoinFillN(continuous_, nc, true);

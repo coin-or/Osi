@@ -2577,6 +2577,68 @@ void testWriteMps(const OsiSolverInterface *emptySi, std::string fn)
 }
 
 /*
+  Test the objective offset in writeMpsNative. When the requested objective
+  sense differs from the model's, writeMpsNative negates the objective
+  coefficients. The offset is part of the objective (c.x - offset), so it has
+  to change sign with them.
+
+  Builds the model 2x - 7 (offset 7), 1 <= x <= 3, 0 <= x <= 4, in both
+  senses, writes it with each objective sense, and reads it back. The model
+  is built here, so this doesn't need the sample data.
+*/
+
+void testWriteMpsObjOffset(const OsiSolverInterface *emptySi)
+
+{
+  testingMessage("Testing the objective offset in writeMpsNative.\n");
+
+  CoinRelFltEq eq(1.0e-8);
+  std::string solverName = "Unknown solver";
+  emptySi->getStrParam(OsiSolverName, solverName);
+
+  int start[2] = { 0, 1 };
+  int index[1] = { 0 };
+  double value[1] = { 1.0 };
+  CoinPackedMatrix matrix(true, 1, 1, 1, value, index, start, NULL);
+  double colLower[1] = { 0.0 };
+  double colUpper[1] = { 4.0 };
+  double objective[1] = { 2.0 };
+  double rowLower[1] = { 1.0 };
+  double rowUpper[1] = { 3.0 };
+
+  const double modelSense[2] = { 1.0, -1.0 };
+  const double writeSense[3] = { -1.0, 0.0, 1.0 };
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 3; j++) {
+      OsiSolverInterface *si1 = emptySi->clone();
+      si1->loadProblem(matrix, colLower, colUpper, objective,
+        rowLower, rowUpper);
+      si1->setDblParam(OsiObjOffset, 7.0);
+      si1->setObjSense(modelSense[i]);
+      si1->writeMpsNative("objoffset.out", NULL, NULL, 0, 2, writeSense[j]);
+      // writeMpsNative takes an objective sense of 0 as minimization
+      double sense = (writeSense[j] == 0.0) ? 1.0 : writeSense[j];
+      double multiplier = (modelSense[i] * sense < 0.0) ? -1.0 : 1.0;
+
+      OsiSolverInterface *si2 = emptySi->clone();
+      OSIUNITTEST_ASSERT_ERROR(si2->readMps("objoffset.out", "") == 0,
+        delete si1; delete si2; continue, solverName,
+        "testWriteMpsObjOffset: read MPS written by writeMpsNative");
+      double objOffset = 0.0;
+      si2->getDblParam(OsiObjOffset, objOffset);
+      OSIUNITTEST_ASSERT_ERROR(si2->getNumCols() == 1
+          && eq(si2->getObjCoefficients()[0], multiplier * 2.0),
+        {}, solverName,
+        "testWriteMpsObjOffset: objective coefficient read back");
+      OSIUNITTEST_ASSERT_ERROR(eq(objOffset, multiplier * 7.0), {},
+        solverName, "testWriteMpsObjOffset: objective offset read back");
+      delete si1;
+      delete si2;
+    }
+  }
+}
+
+/*
   Test writeLp and writeLpNative. Same sequence as for testWriteMps, above.
   Implicitly assumes readLp has been tested, but in fact that's not the case at
   present (lh, 070726).
@@ -4667,6 +4729,7 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
   /*
   Test write methods.
 */
+  testWriteMpsObjOffset(emptySi);
   if (haveSampleData) {
     testWriteMps(emptySi, fn);
     testWriteLp(emptySi, fn);

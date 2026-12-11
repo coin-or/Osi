@@ -83,6 +83,7 @@ If you work on this code, please keep these conventions in mind:
 #include "CoinFloatEqual.hpp"
 #include "CoinPackedVector.hpp"
 #include "CoinPackedMatrix.hpp"
+#include "CoinMpsIO.hpp"
 #include "CoinWarmStartBasis.hpp"
 #include "OsiRowCut.hpp"
 #include "OsiCuts.hpp"
@@ -2577,6 +2578,43 @@ void testWriteMps(const OsiSolverInterface *emptySi, std::string fn)
 }
 
 /*
+  Test that writeMpsNative negates the objective offset along with the
+  objective coefficients when it writes the problem with the other sense.
+*/
+void testWriteMpsObjOffset(const OsiSolverInterface *emptySi)
+{
+  testingMessage("Testing objective offset in writeMpsNative.\n");
+
+  CoinRelFltEq eq(1.0e-8);
+
+  const CoinBigIndex start[] = { 0, 1 };
+  const int row[] = { 0 };
+  const double element[] = { 1.0 };
+  const double colLower[] = { 0.0 }, colUpper[] = { 4.0 }, objective[] = { 2.0 };
+  const double rowLower[] = { 1.0 }, rowUpper[] = { 3.0 };
+  OsiSolverInterface *si = emptySi->clone();
+  si->loadProblem(1, 1, start, row, element, colLower, colUpper, objective,
+    rowLower, rowUpper);
+  OSIUNITTEST_ASSERT_ERROR(si->setDblParam(OsiObjOffset, 7.0), {}, *si, "testWriteMpsObjOffset: set objective offset");
+  for (int modelSense = -1; modelSense <= 1; modelSense += 2) {
+    si->setObjSense(modelSense);
+    for (int objSense = -1; objSense <= 1; ++objSense) {
+      // objSense 0 writes a minimization problem
+      double multiplier = (objSense == 0 ? 1 : objSense) == modelSense ? 1.0 : -1.0;
+      for (int format = 0; format < 3; ++format) {
+        si->writeMpsNative("test-offset.mps", NULL, NULL, format, 2, objSense);
+        CoinMpsIO reader;
+        reader.messageHandler()->setLogLevel(0);
+        OSIUNITTEST_ASSERT_ERROR(reader.readMps("test-offset.mps", "") == 0, continue, *si, "testWriteMpsObjOffset: read MPS written by writeMpsNative");
+        OSIUNITTEST_ASSERT_ERROR(eq(reader.getObjCoefficients()[0], multiplier * 2.0), {}, *si, "testWriteMpsObjOffset: objective coefficient");
+        OSIUNITTEST_ASSERT_ERROR(eq(reader.objectiveOffset(), multiplier * 7.0), {}, *si, "testWriteMpsObjOffset: objective offset");
+      }
+    }
+  }
+  delete si;
+}
+
+/*
   Test writeLp and writeLpNative. Same sequence as for testWriteMps, above.
   Implicitly assumes readLp has been tested, but in fact that's not the case at
   present (lh, 070726).
@@ -4674,6 +4712,7 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
     skippedNoSampleData(solverName, "testWriteMps");
     skippedNoSampleData(solverName, "testWriteLp");
   }
+  testWriteMpsObjOffset(emptySi);
   /*
   Test the simplex portion of the OSI interface.
 */

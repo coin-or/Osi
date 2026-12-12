@@ -1373,11 +1373,16 @@ int OsiSolverInterface::writeMpsNative(const char *filename,
   // Get multiplier for objective function - default 1.0
   double *objective = new double[numcols];
   memcpy(objective, getObjCoefficients(), numcols * sizeof(double));
+  double objOffset = 0.0;
+  getDblParam(OsiObjOffset, objOffset);
   //if (objSense*getObjSense()<0.0) {
   double locObjSense = (objSense == 0 ? 1 : objSense);
   if (getObjSense() * locObjSense < 0.0) {
     for (int i = 0; i < numcols; ++i)
       objective[i] = -objective[i];
+    // The offset is part of the objective (c.x - offset), so it changes
+    // sign with the coefficients.
+    objOffset = -objOffset;
   }
 
   CoinMpsIO writer;
@@ -1391,8 +1396,6 @@ int OsiSolverInterface::writeMpsNative(const char *filename,
   std::string probName;
   this->getStrParam(OsiProbName, probName);
   writer.setProblemName(probName.c_str());
-  double objOffset = 0.0;
-  getDblParam(OsiObjOffset, objOffset);
   writer.setObjectiveOffset(objOffset);
   delete[] objective;
   delete[] integrality;

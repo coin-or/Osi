@@ -1544,6 +1544,8 @@ int OsiSolverInterface::writeLpNative(FILE *fp,
   // Get multiplier for objective function - default 1.0
   double *objective = new double[numcols];
   const double *curr_obj = getObjCoefficients();
+  double objOffset = 0.0;
+  getDblParam(OsiObjOffset, objOffset);
 
   //if(getObjSense() * objSense < 0.0) {
   double locObjSense = (objSense == 0 ? 1 : objSense);
@@ -1551,6 +1553,8 @@ int OsiSolverInterface::writeLpNative(FILE *fp,
     for (int i = 0; i < numcols; i++) {
       objective[i] = -curr_obj[i];
     }
+    // as in writeMpsNative, the offset changes sign with the coefficients
+    objOffset = -objOffset;
   } else {
     for (int i = 0; i < numcols; i++) {
       objective[i] = curr_obj[i];
@@ -1567,6 +1571,8 @@ int OsiSolverInterface::writeLpNative(FILE *fp,
     getColLower(), getColUpper(),
     objective, hasInteger ? integrality : 0,
     getRowLower(), getRowUpper());
+  // CoinLpIO stores the offset as Osi does and writes minus it as the constant
+  writer.setObjectiveOffset(objOffset);
 
   writer.setLpDataRowAndColNames(rowNames, columnNames);
 

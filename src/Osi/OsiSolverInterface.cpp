@@ -197,10 +197,18 @@ bool OsiSolverInterface::isFreeBinary(int colIndex) const
 const char *
 OsiSolverInterface::getColType(bool refresh) const
 {
+  const int numCols = getNumCols();
+  if (columnType_ && columnTypeSize_ != numCols) {
+    // Columns were added or deleted, or another problem was loaded
+    delete[] columnType_;
+    columnType_ = NULL;
+    columnTypeSize_ = 0;
+  }
   if (!columnType_ || refresh) {
-    const int numCols = getNumCols();
-    if (!columnType_)
+    if (!columnType_) {
       columnType_ = new char[numCols];
+      columnTypeSize_ = numCols;
+    }
     const double *cu = getColUpper();
     const double *cl = getColLower();
     for (int i = 0; i < numCols; ++i) {
@@ -977,6 +985,7 @@ OsiSolverInterface::OsiSolverInterface()
   , handler_(NULL)
   , defaultHandler_(true)
   , columnType_(NULL)
+  , columnTypeSize_(0)
   , appDataEtc_(NULL)
   , ws_(NULL)
   , cgraph_(NULL)
@@ -1001,6 +1010,7 @@ void OsiSolverInterface::setInitialData()
   defaultHandler_ = true;
   delete[] columnType_;
   columnType_ = NULL;
+  columnTypeSize_ = 0;
   intParam_[OsiMaxNumIteration] = 9999999;
   intParam_[OsiMaxNumIterationHotStart] = 9999999;
   intParam_[OsiNameDiscipline] = 0;
@@ -1080,6 +1090,7 @@ OsiSolverInterface::OsiSolverInterface(const OsiSolverInterface &rhs)
   objName_ = rhs.objName_;
   // NULL as number of columns not known
   columnType_ = NULL;
+  columnTypeSize_ = 0;
 
   if (rhs.cgraph_) {
     cgraph_ = rhs.cgraph_->clone();
@@ -1168,6 +1179,7 @@ OsiSolverInterface::operator=(const OsiSolverInterface &rhs)
     delete[] columnType_;
     // NULL as number of columns not known
     columnType_ = NULL;
+    columnTypeSize_ = 0;
 
     if (cgraph_) {
       delete cgraph_;

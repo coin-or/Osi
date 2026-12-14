@@ -674,8 +674,8 @@ public:
   /// Set column type
   inline void setColumnType(int iColumn, char type)
   {
-    if (!columnType_)
-      getColType(true);
+    // Allocates the array, or rebuilds it if the number of columns has changed
+    getColType();
     columnType_[iColumn] = type;
   }
 
@@ -697,6 +697,9 @@ public:
       binary or general integer will be reevaluated. If the current bounds
       are [0,1], or if the variable is fixed at 0 or 1, it will be classified
       as binary, otherwise it will be classified as general integer.
+
+      The array is cached. It is rebuilt for every column when the number of
+      columns has changed since it was filled.
     */
   virtual const char *getColType(bool refresh = false) const;
 
@@ -2352,6 +2355,10 @@ protected:
       4 - if supported - semi-continuous integer
   */
   mutable char *columnType_;
+  /** Number of entries in columnType_: the number of columns when it was
+      filled.  getColType() rebuilds the array when the number of columns
+      has changed since then. */
+  mutable int columnTypeSize_;
 
   //@}
 

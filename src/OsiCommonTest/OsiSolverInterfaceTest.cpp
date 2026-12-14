@@ -4720,6 +4720,41 @@ void OsiSolverInterfaceCommonUnitTest(const OsiSolverInterface *emptySi,
     OSIUNITTEST_ASSERT_ERROR(fim.isIntegerNonBinary(3), {}, solverName, "column type methods: convert binary to integer variable");
     OSIUNITTEST_ASSERT_ERROR(!fim.isIntegerNonBinary(4), {}, solverName, "column type methods: convert binary to integer variable");
 
+    /*
+      getColType() caches the types. The cache has to follow the number of
+      columns: once it was filled, adding columns made getColType(true) write
+      past its end and getColType() return too few entries.
+    */
+    {
+      const char *types = fim.getColType(true);
+      OSIUNITTEST_ASSERT_ERROR(types[1] == CoinColumnType::Continuous && types[2] == CoinColumnType::GeneralInteger, {}, solverName, "column type methods: getColType");
+      const int numCols = fim.getNumCols();
+      const int numAdded = 50;
+      // 40 continuous columns, then 10 binary ones
+      for (int i = 0; i < numAdded; i++) {
+        CoinPackedVector empty;
+        fim.addCol(empty, 0.0, 1.0, 0.0);
+        if (i >= 40)
+          fim.setInteger(numCols + i);
+      }
+      for (int pass = 0; pass < 2; pass++) {
+        types = fim.getColType(pass == 1);
+        bool ok = (types[1] == CoinColumnType::Continuous && types[2] == CoinColumnType::GeneralInteger);
+        for (int i = 0; i < numAdded; i++) {
+          const char expected = (i >= 40) ? CoinColumnType::Binary : CoinColumnType::Continuous;
+          if (types[numCols + i] != expected)
+            ok = false;
+        }
+        OSIUNITTEST_ASSERT_ERROR(ok, {}, solverName, "column type methods: getColType after adding columns");
+      }
+      std::vector< int > added(numAdded);
+      for (int i = 0; i < numAdded; i++)
+        added[i] = numCols + i;
+      fim.deleteCols(numAdded, &added[0]);
+      types = fim.getColType();
+      OSIUNITTEST_ASSERT_ERROR(types[1] == CoinColumnType::Continuous && types[2] == CoinColumnType::GeneralInteger && types[4] == CoinColumnType::Continuous, {}, solverName, "column type methods: getColType after deleting columns");
+    }
+
     delete &fim;
   }
 

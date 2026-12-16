@@ -6,6 +6,7 @@
 #define OsiAuxInfo_H
 
 #include "OsiConfig.h"
+#include <cstddef>
 
 class OsiSolverInterface;
 

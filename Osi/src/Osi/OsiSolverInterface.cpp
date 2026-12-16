@@ -1285,11 +1285,16 @@ int OsiSolverInterface::writeMpsNative(const char *filename,
   // Get multiplier for objective function - default 1.0
   double *objective = new double[numcols];
   memcpy(objective, getObjCoefficients(), numcols * sizeof(double));
+  double objOffset = 0.0;
+  getDblParam(OsiObjOffset, objOffset);
   //if (objSense*getObjSense()<0.0) {
   double locObjSense = (objSense == 0 ? 1 : objSense);
   if (getObjSense() * locObjSense < 0.0) {
     for (int i = 0; i < numcols; ++i)
       objective[i] = -objective[i];
+    // The offset is part of the objective (c.x - offset), so it changes
+    // sign with the coefficients.
+    objOffset = -objOffset;
   }
 
   CoinMpsIO writer;
@@ -1303,8 +1308,6 @@ int OsiSolverInterface::writeMpsNative(const char *filename,
   std::string probName;
   this->getStrParam(OsiProbName, probName);
   writer.setProblemName(probName.c_str());
-  double objOffset = 0.0;
-  getDblParam(OsiObjOffset, objOffset);
   writer.setObjectiveOffset(objOffset);
   delete[] objective;
   delete[] integrality;
@@ -1590,6 +1593,55 @@ void OsiSolverInterface::copyParameters(OsiSolverInterface &rhs)
     rowCutDebugger_ = new OsiRowCutDebugger(*rhs.rowCutDebugger_);
   else
     rowCutDebugger_ = NULL;
+  /*
+    Pass the parameters on through the set methods, so that a derived class
+    hands them to its solver: copying the arrays below isn't enough for an
+    interface that keeps the values in the solver. Values are read with the
+    get methods (which such an interface also overrides), and only those that
+    differ are set, so a hint whose setter has side effects (OsiClp's
+    OsiDoReducePrint sets the log level, for example) is only touched if it
+    changes. This is done before the message handler is copied, so that such
+    a side effect can't reach a handler shared with rhs. OsiSolverName is
+    read-only. OsiObjOffset is left out because it belongs to the model
+    rather than to the solver: CbcModel copies the parameters between a model
+    and its presolved form, whose offsets differ.
+  */
+  for (int i = 0; i < OsiLastIntParam; i++) {
+    OsiIntParam key = static_cast< OsiIntParam >(i);
+    int value, current;
+    if (rhs.getIntParam(key, value) && !(getIntParam(key, current) && current == value))
+      setIntParam(key, value);
+  }
+  for (int i = 0; i < OsiLastDblParam; i++) {
+    OsiDblParam key = static_cast< OsiDblParam >(i);
+    double value, current;
+    if (key != OsiObjOffset && rhs.getDblParam(key, value) && !(getDblParam(key, current) && current == value))
+      setDblParam(key, value);
+  }
+  for (int i = 0; i < OsiLastStrParam; i++) {
+    OsiStrParam key = static_cast< OsiStrParam >(i);
+    std::string value, current;
+    if (key != OsiSolverName && rhs.getStrParam(key, value) && !(getStrParam(key, current) && current == value))
+      setStrParam(key, value);
+  }
+  for (int i = 0; i < OsiLastHintParam; i++) {
+    OsiHintParam key = static_cast< OsiHintParam >(i);
+    bool yesNo, currentYesNo;
+    OsiHintStrength strength, currentStrength;
+    void *otherInformation = NULL, *currentOtherInformation = NULL;
+    if (!rhs.getHintParam(key, yesNo, strength, otherInformation))
+      continue;
+    if (getHintParam(key, currentYesNo, currentStrength, currentOtherInformation)
+      && currentYesNo == yesNo && currentStrength == strength
+      && currentOtherInformation == otherInformation)
+      continue;
+    try {
+      setHintParam(key, yesNo, strength, otherInformation);
+    } catch (CoinError &) {
+      // OsiForceDo for a hint this solver can't honour; the copy below
+      // still records it, as before
+    }
+  }
   if (defaultHandler_) {
     delete handler_;
   }

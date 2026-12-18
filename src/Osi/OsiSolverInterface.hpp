@@ -807,7 +807,6 @@ public:
   virtual std::vector< double * > getPrimalRays(int maxNumRays) const = 0;
 
   /** Get vector of indices of primal variables which are integer variables
-  /** Get vector of indices of primal variables which are integer variables
 	but have fractional values in the current solution. */
   virtual OsiVectorInt getFractionalIndices(const double etol = 1.e-05)
     const;
@@ -1023,12 +1022,11 @@ public:
   /*! \brief Generate a standard name of the form Rnnnnnnn or Cnnnnnnn
 
 
-      Set \p rc to 'r' for a row name, 'c' for a column name.
-      The `nnnnnnn' part is generated from ndx and will contain 7 digits
-      by default, padded with zeros if necessary. As a special case,
-      ndx = getNumRows() is interpreted as a request for the name of the
-      objective function. OBJECTIVE is returned, truncated to digits+1
-      characters to match the row and column names.
+      Set \p rc to 'r' for a row name, 'c' for a column name, or 'o' for
+      the name of the objective function. The `nnnnnnn' part is generated
+      from ndx and will contain 7 digits by default, padded with zeros if
+      necessary. For 'o', ndx is ignored and OBJECTIVE is returned, truncated
+      to digits+1 characters to match the row and column names.
     */
   virtual std::string dfltRowColName(char rc,
     int ndx, unsigned digits = 7) const;
@@ -1048,7 +1046,8 @@ public:
 
       The routine will <i>always</i> return some name, regardless of the name
       discipline or the level of support by an OsiXXX derived class. Use
-      maxLen to limit the length.
+      maxLen to limit the length. As a special case, rowIndex = getNumRows()
+      returns the name of the objective function (see getObjName()).
     */
   virtual std::string getRowName(int rowIndex,
     unsigned maxLen = static_cast< unsigned >(std::string::npos)) const;
@@ -1425,8 +1424,6 @@ public:
 
   /** fill existing arrays with tight bounds.
       Returns number of bounds (row and column) tightened.
-  /** fill existing arrays with tight bounds.
-      Returns number of bounds (row and column) tightened.
       If infeasible returns minus number of infeasibilities. */
   int tightPrimalBounds(double * rowLower,double * rowUpper,
 			double * columnLower, double * columnUpper,
@@ -1663,7 +1660,6 @@ public:
   // Lp files
 
   /** Write the problem into an Lp file of the given filename with the
-  /** Write the problem into an Lp file of the given filename with the
       specified extension.
       Coefficients with value less than epsilon away from an integer value
       are written as integers.
@@ -1694,8 +1690,6 @@ public:
 
   /** Write the problem into the file pointed to by the parameter fp.
       Other parameters are similar to
-  /** Write the problem into the file pointed to by the parameter fp.
-      Other parameters are similar to
       those of writeLp() with first parameter filename.
   */
   virtual void writeLp(FILE *fp,
@@ -1705,7 +1699,6 @@ public:
     double objSense = 0.0,
     bool useRowNames = true) const;
 
-  /** Write the problem into an Lp file. Parameters are similar to
   /** Write the problem into an Lp file. Parameters are similar to
       those of writeLp(), but in addition row names and column names
       may be given.
@@ -1737,8 +1730,6 @@ public:
     const double objSense = 0.0,
     const bool useRowNames = true) const;
 
-  /** Write the problem into the file pointed to by the parameter fp.
-      Other parameters are similar to
   /** Write the problem into the file pointed to by the parameter fp.
       Other parameters are similar to
       those of writeLpNative() with first parameter filename.
@@ -2212,7 +2203,6 @@ public:
   ///Undo whatever setting changes the above method had to make
   virtual void disableSimplexInterface();
   /** Perform a pivot by substituting a colIn for colOut in the basis.
-  /** Perform a pivot by substituting a colIn for colOut in the basis.
      The status of the leaving variable is given in outStatus. Where
      1 is to upper bound, -1 to lower bound
      Return code was undefined - now for OsiClp is 0 for okay,
@@ -2221,7 +2211,6 @@ public:
   */
   virtual int pivot(int colIn, int colOut, int outStatus);
 
-  /** Obtain a result of the primal pivot
   /** Obtain a result of the primal pivot
       Outputs: colOut -- leaving column, outStatus -- its status,
       t -- step size, and, if dx!=NULL, *dx -- primal ray direction.

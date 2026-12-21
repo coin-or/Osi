@@ -53,13 +53,14 @@ AC_COIN_CHECK_MATH_HDRS
 #############################################################################
 
 # Find components for OsiLib
-AC_COIN_CHK_PKG(CoinUtils,[OsiLib OsiTest])
+AC_COIN_CHK_PKG(CoinUtils,[OsiLib OsiLibPublic OsiTest])
 if test "$coin_has_coinutils" != yes ; then
   AC_MSG_ERROR([Required package CoinUtils not available.])
 fi
 
 # Finalize libs and cflags for building OsiLib.
 AC_COIN_FINALIZE_FLAGS(OsiLib)
+AC_COIN_FINALIZE_FLAGS([OsiLibPublic],[skipexport])
 
 # We just need the COIN_HAS_XXX and XXX_DATA variables for the data projects.
 AC_COIN_CHK_PKG(Sample,,[coindatasample],[],dataonly)

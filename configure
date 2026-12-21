@@ -731,6 +731,8 @@ COIN_HAS_NETLIB_TRUE
 SAMPLE_DATA
 COIN_HAS_SAMPLE_FALSE
 COIN_HAS_SAMPLE_TRUE
+OSILIBPUBLIC_CFLAGS_NOPC
+OSILIBPUBLIC_LFLAGS_NOPC
 OSILIB_CFLAGS_NOPC
 OSILIB_LFLAGS_NOPC
 COIN_HAS_COINUTILS_FALSE
@@ -738,6 +740,9 @@ COIN_HAS_COINUTILS_TRUE
 OSITEST_PCFILES
 OSITEST_CFLAGS
 OSITEST_LFLAGS
+OSILIBPUBLIC_PCFILES
+OSILIBPUBLIC_CFLAGS
+OSILIBPUBLIC_LFLAGS
 OSILIB_PCFILES
 OSILIB_CFLAGS
 OSILIB_LFLAGS
@@ -19491,6 +19496,9 @@ printf %s "checking for package CoinUtils... " >&6; }
 
 
 
+
+
+
   coin_has_coinutils=noInfo
   if test x"$COIN_SKIP_PROJECTS" != x ; then
     for pkg in `echo $COIN_SKIP_PROJECTS | tr '[:upper:]' '[:lower:]'` ; do
@@ -19711,6 +19719,9 @@ printf "%s\n" "#define OSI_HAS_COINUTILS 1" >>confdefs.h
     OSILIB_PCFILES="$coinutils_pcfiles $OSILIB_PCFILES"
        OSILIB_LFLAGS="$coinutils_lflags $OSILIB_LFLAGS"
        OSILIB_CFLAGS="$coinutils_cflags $OSILIB_CFLAGS"
+      OSILIBPUBLIC_PCFILES="$coinutils_pcfiles $OSILIBPUBLIC_PCFILES"
+       OSILIBPUBLIC_LFLAGS="$coinutils_lflags $OSILIBPUBLIC_LFLAGS"
+       OSILIBPUBLIC_CFLAGS="$coinutils_cflags $OSILIBPUBLIC_CFLAGS"
       OSITEST_PCFILES="$coinutils_pcfiles $OSITEST_PCFILES"
        OSITEST_LFLAGS="$coinutils_lflags $OSITEST_LFLAGS"
        OSITEST_CFLAGS="$coinutils_cflags $OSITEST_CFLAGS"
@@ -19740,26 +19751,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiLib:" >&6;}
         OSILIB_LFLAGS="$temp_LFLAGS ${OSILIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSILIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSILIB_CFLAGS="${OSILIB_CFLAGS} -DOSILIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSILIB_LFLAGS_NOPC: \"${OSILIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSILIB_LFLAGS_NOPC: \"${OSILIB_LFLAGS_NOPC}\"" >&6;}
@@ -19772,6 +19763,56 @@ printf "%s\n" "$as_me: OSILIB_LFLAGS: \"${OSILIB_LFLAGS}\"" >&6;}
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSILIB_CFLAGS: \"${OSILIB_CFLAGS}\"" >&5
 printf "%s\n" "$as_me: OSILIB_CFLAGS: \"${OSILIB_CFLAGS}\"" >&6;}
       fi
+
+
+    libexport_attribute=
+    if test "$enable_shared" = yes ; then
+      case $build_os in
+        cygwin* | mingw* | msys* | cegcc* )
+          libexport_attribute="__declspec(dllimport)"
+          if test "$enable_static" = yes ; then
+            as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
+          fi
+        ;;
+      esac
+    fi
+
+
+printf "%s\n" "#define OSILIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSILIB_CFLAGS="${OSILIB_CFLAGS} -DOSILIB_BUILD"
+
+
+
+
+   if test "$BUILDTOOLS_DEBUG" = 1 ; then
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: FINALIZE_FLAGS for OsiLibPublic:" >&5
+printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiLibPublic:" >&6;}
+      fi
+      OSILIBPUBLIC_LFLAGS_NOPC=$OSILIBPUBLIC_LFLAGS
+
+      OSILIBPUBLIC_CFLAGS_NOPC=$OSILIBPUBLIC_CFLAGS
+
+      if test -n "${OSILIBPUBLIC_PCFILES}" ; then
+        temp_CFLAGS=`PKG_CONFIG_PATH="$COIN_PKG_CONFIG_PATH" $PKG_CONFIG --cflags ${OSILIBPUBLIC_PCFILES}`
+        temp_LFLAGS=`PKG_CONFIG_PATH="$COIN_PKG_CONFIG_PATH" $PKG_CONFIG --libs $pkg_static ${OSILIBPUBLIC_PCFILES}`
+        OSILIBPUBLIC_CFLAGS="$temp_CFLAGS ${OSILIBPUBLIC_CFLAGS}"
+        OSILIBPUBLIC_LFLAGS="$temp_LFLAGS ${OSILIBPUBLIC_LFLAGS}"
+      fi
+
+      if test "$BUILDTOOLS_DEBUG" = 1 ; then
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSILIBPUBLIC_LFLAGS_NOPC: \"${OSILIBPUBLIC_LFLAGS_NOPC}\"" >&5
+printf "%s\n" "$as_me: OSILIBPUBLIC_LFLAGS_NOPC: \"${OSILIBPUBLIC_LFLAGS_NOPC}\"" >&6;}
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSILIBPUBLIC_CFLAGS_NOPC: \"${OSILIBPUBLIC_CFLAGS_NOPC}\"" >&5
+printf "%s\n" "$as_me: OSILIBPUBLIC_CFLAGS_NOPC: \"${OSILIBPUBLIC_CFLAGS_NOPC}\"" >&6;}
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: adding \"${OSILIBPUBLIC_PCFILES}\"" >&5
+printf "%s\n" "$as_me: adding \"${OSILIBPUBLIC_PCFILES}\"" >&6;}
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSILIBPUBLIC_LFLAGS: \"${OSILIBPUBLIC_LFLAGS}\"" >&5
+printf "%s\n" "$as_me: OSILIBPUBLIC_LFLAGS: \"${OSILIBPUBLIC_LFLAGS}\"" >&6;}
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSILIBPUBLIC_CFLAGS: \"${OSILIBPUBLIC_CFLAGS}\"" >&5
+printf "%s\n" "$as_me: OSILIBPUBLIC_CFLAGS: \"${OSILIBPUBLIC_CFLAGS}\"" >&6;}
+      fi
+
 
 
 
@@ -20215,26 +20256,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiCommonTestLib:" >&6;}
         OSICOMMONTESTLIB_LFLAGS="$temp_LFLAGS ${OSICOMMONTESTLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSICOMMONTESTLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSICOMMONTESTLIB_CFLAGS="${OSICOMMONTESTLIB_CFLAGS} -DOSICOMMONTESTLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSICOMMONTESTLIB_LFLAGS_NOPC: \"${OSICOMMONTESTLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSICOMMONTESTLIB_LFLAGS_NOPC: \"${OSICOMMONTESTLIB_LFLAGS_NOPC}\"" >&6;}
@@ -20247,6 +20268,25 @@ printf "%s\n" "$as_me: OSICOMMONTESTLIB_LFLAGS: \"${OSICOMMONTESTLIB_LFLAGS}\"" 
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSICOMMONTESTLIB_CFLAGS: \"${OSICOMMONTESTLIB_CFLAGS}\"" >&5
 printf "%s\n" "$as_me: OSICOMMONTESTLIB_CFLAGS: \"${OSICOMMONTESTLIB_CFLAGS}\"" >&6;}
       fi
+
+
+    libexport_attribute=
+    if test "$enable_shared" = yes ; then
+      case $build_os in
+        cygwin* | mingw* | msys* | cegcc* )
+          libexport_attribute="__declspec(dllimport)"
+          if test "$enable_static" = yes ; then
+            as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
+          fi
+        ;;
+      esac
+    fi
+
+
+printf "%s\n" "#define OSICOMMONTESTLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSICOMMONTESTLIB_CFLAGS="${OSICOMMONTESTLIB_CFLAGS} -DOSICOMMONTESTLIB_BUILD"
+
 
 
 
@@ -21888,26 +21928,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiGlpkLib:" >&6;}
         OSIGLPKLIB_LFLAGS="$temp_LFLAGS ${OSIGLPKLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSIGLPKLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSIGLPKLIB_CFLAGS="${OSIGLPKLIB_CFLAGS} -DOSIGLPKLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSIGLPKLIB_LFLAGS_NOPC: \"${OSIGLPKLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSIGLPKLIB_LFLAGS_NOPC: \"${OSIGLPKLIB_LFLAGS_NOPC}\"" >&6;}
@@ -21935,26 +21955,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiSpxLib:" >&6;}
         OSISPXLIB_LFLAGS="$temp_LFLAGS ${OSISPXLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSISPXLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSISPXLIB_CFLAGS="${OSISPXLIB_CFLAGS} -DOSISPXLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSISPXLIB_LFLAGS_NOPC: \"${OSISPXLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSISPXLIB_LFLAGS_NOPC: \"${OSISPXLIB_LFLAGS_NOPC}\"" >&6;}
@@ -21982,26 +21982,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiCpxLib:" >&6;}
         OSICPXLIB_LFLAGS="$temp_LFLAGS ${OSICPXLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSICPXLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSICPXLIB_CFLAGS="${OSICPXLIB_CFLAGS} -DOSICPXLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSICPXLIB_LFLAGS_NOPC: \"${OSICPXLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSICPXLIB_LFLAGS_NOPC: \"${OSICPXLIB_LFLAGS_NOPC}\"" >&6;}
@@ -22029,26 +22009,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiMskLib:" >&6;}
         OSIMSKLIB_LFLAGS="$temp_LFLAGS ${OSIMSKLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSIMSKLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSIMSKLIB_CFLAGS="${OSIMSKLIB_CFLAGS} -DOSIMSKLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSIMSKLIB_LFLAGS_NOPC: \"${OSIMSKLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSIMSKLIB_LFLAGS_NOPC: \"${OSIMSKLIB_LFLAGS_NOPC}\"" >&6;}
@@ -22076,26 +22036,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiXprLib:" >&6;}
         OSIXPRLIB_LFLAGS="$temp_LFLAGS ${OSIXPRLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSIXPRLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSIXPRLIB_CFLAGS="${OSIXPRLIB_CFLAGS} -DOSIXPRLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSIXPRLIB_LFLAGS_NOPC: \"${OSIXPRLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSIXPRLIB_LFLAGS_NOPC: \"${OSIXPRLIB_LFLAGS_NOPC}\"" >&6;}
@@ -22123,26 +22063,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiGrbLib:" >&6;}
         OSIGRBLIB_LFLAGS="$temp_LFLAGS ${OSIGRBLIB_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSIGRBLIB_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSIGRBLIB_CFLAGS="${OSIGRBLIB_CFLAGS} -DOSIGRBLIB_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSIGRBLIB_LFLAGS_NOPC: \"${OSIGRBLIB_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSIGRBLIB_LFLAGS_NOPC: \"${OSIGRBLIB_LFLAGS_NOPC}\"" >&6;}
@@ -22170,26 +22090,6 @@ printf "%s\n" "$as_me: FINALIZE_FLAGS for OsiTest:" >&6;}
         OSITEST_LFLAGS="$temp_LFLAGS ${OSITEST_LFLAGS}"
       fi
 
-      # setup XYZ_EXPORT symbol for library users
-      libexport_attribute=
-      if test "$enable_shared" = yes ; then
-        case $build_os in
-          cygwin* | mingw* | msys* | cegcc* )
-            libexport_attribute="__declspec(dllimport)"
-            if test "$enable_static" = yes ; then
-              as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
-            fi
-          ;;
-        esac
-      fi
-
-printf "%s\n" "#define OSITEST_EXPORT $libexport_attribute" >>confdefs.h
-
-
-      # add -DXYZ_BUILD to XYZ_CFLAGS
-      OSITEST_CFLAGS="${OSITEST_CFLAGS} -DOSITEST_BUILD"
-
-      # Define BUILDTOOLS_DEBUG to enable debugging output
       if test "$BUILDTOOLS_DEBUG" = 1 ; then
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSITEST_LFLAGS_NOPC: \"${OSITEST_LFLAGS_NOPC}\"" >&5
 printf "%s\n" "$as_me: OSITEST_LFLAGS_NOPC: \"${OSITEST_LFLAGS_NOPC}\"" >&6;}
@@ -22202,6 +22102,55 @@ printf "%s\n" "$as_me: OSITEST_LFLAGS: \"${OSITEST_LFLAGS}\"" >&6;}
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: OSITEST_CFLAGS: \"${OSITEST_CFLAGS}\"" >&5
 printf "%s\n" "$as_me: OSITEST_CFLAGS: \"${OSITEST_CFLAGS}\"" >&6;}
       fi
+
+
+    libexport_attribute=
+    if test "$enable_shared" = yes ; then
+      case $build_os in
+        cygwin* | mingw* | msys* | cegcc* )
+          libexport_attribute="__declspec(dllimport)"
+          if test "$enable_static" = yes ; then
+            as_fn_error $? "Cannot do DLL and static LIB builds simultaneously. Do not add --enable-static without --disable-shared." "$LINENO" 5
+          fi
+        ;;
+      esac
+    fi
+
+
+printf "%s\n" "#define OSIGLPKLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSIGLPKLIB_CFLAGS="${OSIGLPKLIB_CFLAGS} -DOSIGLPKLIB_BUILD"
+
+
+printf "%s\n" "#define OSISPXLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSISPXLIB_CFLAGS="${OSISPXLIB_CFLAGS} -DOSISPXLIB_BUILD"
+
+
+printf "%s\n" "#define OSICPXLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSICPXLIB_CFLAGS="${OSICPXLIB_CFLAGS} -DOSICPXLIB_BUILD"
+
+
+printf "%s\n" "#define OSIMSKLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSIMSKLIB_CFLAGS="${OSIMSKLIB_CFLAGS} -DOSIMSKLIB_BUILD"
+
+
+printf "%s\n" "#define OSIXPRLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSIXPRLIB_CFLAGS="${OSIXPRLIB_CFLAGS} -DOSIXPRLIB_BUILD"
+
+
+printf "%s\n" "#define OSIGRBLIB_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSIGRBLIB_CFLAGS="${OSIGRBLIB_CFLAGS} -DOSIGRBLIB_BUILD"
+
+
+printf "%s\n" "#define OSITEST_EXPORT $libexport_attribute" >>confdefs.h
+
+      OSITEST_CFLAGS="${OSITEST_CFLAGS} -DOSITEST_BUILD"
+
 
 
 
